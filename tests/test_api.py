@@ -124,3 +124,8 @@ def test_a_service_token_authenticates_an_internal_caller(client, conn, monkeypa
     bad = client.post("/webhooks/whatsapp", content=raw,
                       headers={"x-automation-token": "wrong", "content-type": "application/json"})
     assert bad.status_code == 401
+
+
+def test_health_reports_the_database(client):
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}

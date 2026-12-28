@@ -1,0 +1,24 @@
+# Render blueprint. Creating the services needs the owner's account; this file only
+# describes them so the deploy is one button, not a configuration exercise.
+services:
+  - type: web
+    name: whatsapp-crm-engine
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: WORKFLOW_DSN
+        fromDatabase:
+          name: whatsapp-crm-db
+          property: connectionString
+      - key: AUTOMATION_TOKEN
+        generateValue: true
+      - key: WHATSAPP_APP_SECRET
+        sync: false   # set in the dashboard; never in the repo
+
+databases:
+  - name: whatsapp-crm-db
+    plan: free
+    databaseName: workflow
+    user: workflow

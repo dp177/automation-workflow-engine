@@ -34,6 +34,14 @@ class ReconcileRequest(BaseModel):
     output: dict | None = None
 
 
+@app.get("/health")
+def health():
+    """Readiness: the process is up and the database answers."""
+    with connect() as conn:
+        conn.execute("select 1").fetchone()
+    return {"status": "ok"}
+
+
 @app.post("/webhooks/whatsapp")
 async def whatsapp_webhook(request: Request):
     raw = await request.body()
