@@ -64,12 +64,17 @@ def main() -> int:
         print(f"n8n is not installed at {N8N_BIN}; run the install step first")
         return 2
 
-    import pgserver
     from engine.db import apply_schema, connect, truncate_all
 
-    data = pathlib.Path(tempfile.mkdtemp(prefix="n8n-pg-"))
-    server = pgserver.get_server(data)
-    dsn = server.get_uri()
+    if os.environ.get("WORKFLOW_DSN"):
+        # A hosted notebook may already have a PostgreSQL; use it instead of the
+        # embedded build (pgserver has no wheel for every Python version).
+        dsn = os.environ["WORKFLOW_DSN"]
+        print(f"   using WORKFLOW_DSN={dsn}")
+    else:
+        import pgserver
+        data = pathlib.Path(tempfile.mkdtemp(prefix="n8n-pg-"))
+        dsn = pgserver.get_server(data).get_uri()
     conn = connect(dsn)
     apply_schema(conn)
     truncate_all(conn)
