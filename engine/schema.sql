@@ -85,3 +85,9 @@ create trigger audit_events_no_update before update or delete on audit_events
   for each row execute function audit_events_append_only();
 
 create index if not exists steps_claim_idx on workflow_steps (status, next_attempt_at, ordinal);
+
+create table if not exists rate_limit_buckets (
+  key text primary key,
+  tokens numeric not null,
+  updated_at timestamptz not null default now()
+);
