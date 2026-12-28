@@ -6,24 +6,32 @@
         "httpMethod": "POST",
         "path": "whatsapp",
         "responseMode": "onReceived",
-        "options": { "rawBody": true }
+        "options": {
+          "rawBody": true
+        }
       },
       "id": "a1000000-0000-4000-8000-000000000001",
       "name": "WhatsApp webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300],
+      "position": [
+        220,
+        300
+      ],
       "webhookId": "whatsapp-inbound"
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst secret = $env.WHATSAPP_APP_SECRET || 'test-secret';\nreturn $input.all().map(item => {\n  const raw = typeof item.json.body === 'string' ? item.json.body : JSON.stringify(item.json.body ?? item.json);\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex');\n  return { json: { raw, signature } };\n});"
+        "jsCode": "const crypto = require('crypto');\n// n8n blocks $env in nodes by default; a real deployment keeps this in a credential.\nconst secret = 'test-secret';\nreturn $input.all().map(item => {\n  const raw = typeof item.json.body === 'string' ? item.json.body : JSON.stringify(item.json.body ?? item.json);\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex');\n  return { json: { raw, signature } };\n});"
       },
       "id": "a1000000-0000-4000-8000-000000000002",
       "name": "Sign payload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
@@ -35,30 +43,51 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "x-hub-signature-256", "value": "={{ $json.signature }}" },
-            { "name": "content-type", "value": "application/json" }
+            {
+              "name": "x-hub-signature-256",
+              "value": "={{ $json.signature }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
           ]
         },
         "options": {
           "timeout": 5000,
-          "retry": { "retry": { "maxTries": 3, "waitBetweenTries": 1000 } }
+          "retry": {
+            "retry": {
+              "maxTries": 3,
+              "waitBetweenTries": 1000
+            }
+          }
         }
       },
       "id": "a1000000-0000-4000-8000-000000000003",
       "name": "Engine ingest",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 300]
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
           "conditions": [
             {
               "leftValue": "={{ $json.accepted }}",
               "rightValue": 0,
-              "operator": { "type": "number", "operation": "gt" }
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
             }
           ],
           "combinator": "and"
@@ -69,40 +98,97 @@
       "name": "Accepted?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [880, 300]
+      "position": [
+        880,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://127.0.0.1:8000/drain",
-        "options": { "timeout": 10000 }
+        "options": {
+          "timeout": 10000
+        }
       },
       "id": "a1000000-0000-4000-8000-000000000005",
       "name": "Run steps",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, 220]
+      "position": [
+        1100,
+        220
+      ]
     },
     {
-      "parameters": { "options": {} },
+      "parameters": {
+        "options": {}
+      },
       "id": "a1000000-0000-4000-8000-000000000006",
       "name": "Duplicate, ignored",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [1100, 400]
+      "position": [
+        1100,
+        400
+      ]
     }
   ],
   "connections": {
-    "WhatsApp webhook": { "main": [[{ "node": "Sign payload", "type": "main", "index": 0 }]] },
-    "Sign payload": { "main": [[{ "node": "Engine ingest", "type": "main", "index": 0 }]] },
-    "Engine ingest": { "main": [[{ "node": "Accepted?", "type": "main", "index": 0 }]] },
+    "WhatsApp webhook": {
+      "main": [
+        [
+          {
+            "node": "Sign payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign payload": {
+      "main": [
+        [
+          {
+            "node": "Engine ingest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Engine ingest": {
+      "main": [
+        [
+          {
+            "node": "Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Accepted?": {
       "main": [
-        [{ "node": "Run steps", "type": "main", "index": 0 }],
-        [{ "node": "Duplicate, ignored", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Run steps",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Duplicate, ignored",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
-  "settings": { "executionOrder": "v1" },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "active": true
 }
