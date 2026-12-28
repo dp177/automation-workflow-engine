@@ -22,7 +22,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\n// n8n blocks $env in nodes by default; a real deployment keeps this in a credential.\nconst secret = 'test-secret';\nreturn $input.all().map(item => {\n  const raw = typeof item.json.body === 'string' ? item.json.body : JSON.stringify(item.json.body ?? item.json);\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex');\n  return { json: { raw, signature } };\n});"
+        "jsCode": "// n8n's task-runner sandbox disallows require('crypto'), so the digest is computed\n// with WebCrypto, which the sandbox does expose. A real deployment keeps the secret\n// in an n8n credential rather than in this node.\nconst secret = 'test-secret';\nconst enc = new TextEncoder();\nconst key = await crypto.subtle.importKey('raw', enc.encode(secret),\n  { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);\nconst out = [];\nfor (const item of $input.all()) {\n  const raw = typeof item.json.body === 'string'\n    ? item.json.body\n    : JSON.stringify(item.json.body ?? item.json);\n  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(raw));\n  const hex = [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');\n  out.push({ json: { raw, signature: 'sha256=' + hex } });\n}\nreturn out;"
       },
       "id": "a1000000-0000-4000-8000-000000000002",
       "name": "Sign payload",
