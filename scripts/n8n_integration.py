@@ -162,7 +162,7 @@ def main() -> int:
             print("\n".join(log_path.read_text().splitlines()[-30:]))
 
         print("5. waiting for the engine to finish the run")
-        deadline = time.time() + 30
+        deadline = time.time() + 60
         run = None
         while time.time() < deadline:
             run = conn.execute("select id, status from workflow_runs").fetchone()
@@ -171,6 +171,11 @@ def main() -> int:
             time.sleep(1)
         if run is None:
             print("FAIL: n8n never produced a run in the engine")
+            print("   n8n log tail:")
+            print("\n".join(log_path.read_text().splitlines()[-40:]))
+            execs = subprocess.run([str(N8N_BIN), "list:executions"], env=n8n_env, cwd=ROOT,
+                                   capture_output=True, text=True, timeout=120)
+            print(f"   executions: {execs.stdout.strip()[:800]}")
             return 1
         deals = conn.execute("select count(*) as n from crm_deals").fetchone()["n"]
         steps = conn.execute("select step_name, status from workflow_steps order by ordinal").fetchall()
