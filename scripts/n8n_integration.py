@@ -99,10 +99,11 @@ def main() -> int:
                        N8N_VERSION_NOTIFICATIONS_ENABLED="false",
                        N8N_RUNNERS_ENABLED="true", DB_SQLITE_POOL_SIZE="2")
         for args in (["import:workflow", f"--input={WORKFLOW}"],
-                     ["update:workflow", "--all", "--active=true"]):
+                     ["update:workflow", "--all", "--active=true"],
+                     ["list:workflow"]):
             out = subprocess.run([str(N8N_BIN), *args], env=n8n_env, cwd=ROOT,
                                  capture_output=True, text=True, timeout=180)
-            print(f"   n8n {args[0]}: {out.returncode} {out.stdout.strip()[:160]}")
+            print(f"   n8n {args[0]}: {out.returncode} {out.stdout.strip()[:600]}")
 
         print("3. starting n8n")
         log_path = pathlib.Path(tempfile.mkdtemp(prefix="n8n-log-")) / "n8n.log"
@@ -121,6 +122,9 @@ def main() -> int:
         status, body = post_json(f"http://127.0.0.1:{N8N_PORT}/webhook/whatsapp",
                                  whatsapp_payload())
         print(f"   n8n responded {status}: {body[:200]}")
+        if status >= 400:
+            print("   n8n log tail:")
+            print("\n".join(log_path.read_text().splitlines()[-30:]))
 
         print("5. waiting for the engine to finish the run")
         deadline = time.time() + 30
