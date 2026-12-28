@@ -105,10 +105,17 @@ def main() -> int:
             print(f"   n8n {args[0]}: {out.returncode} {out.stdout.strip()[:160]}")
 
         print("3. starting n8n")
+        log_path = pathlib.Path(tempfile.mkdtemp(prefix="n8n-log-")) / "n8n.log"
+        log = open(log_path, "w")
         n8n = subprocess.Popen([str(N8N_BIN), "start"], env=n8n_env, cwd=ROOT,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+                               stdout=log, stderr=subprocess.STDOUT)
         procs.append(n8n)
-        wait_for("127.0.0.1", N8N_PORT, timeout=120, label="n8n")
+        try:
+            wait_for("127.0.0.1", N8N_PORT, timeout=240, label="n8n")
+        except RuntimeError:
+            print("   n8n did not open its port; last lines of its log:")
+            print("\n".join(log_path.read_text().splitlines()[-40:]))
+            raise
 
         print("4. posting to n8n's webhook (not to the engine)")
         status, body = post_json(f"http://127.0.0.1:{N8N_PORT}/webhook/whatsapp",
