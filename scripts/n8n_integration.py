@@ -173,9 +173,27 @@ def main() -> int:
             print("FAIL: n8n never produced a run in the engine")
             print("   n8n log tail:")
             print("\n".join(log_path.read_text().splitlines()[-40:]))
-            execs = subprocess.run([str(N8N_BIN), "list:executions"], env=n8n_env, cwd=ROOT,
-                                   capture_output=True, text=True, timeout=120)
-            print(f"   executions: {execs.stdout.strip()[:800]}")
+            # n8n 2.x has no list:executions command; the execution rows are in its
+            # own SQLite file, which is the only place the failure reason is written.
+            import sqlite3
+            db = pathlib.Path(n8n_env["N8N_USER_FOLDER"]) / ".n8n" / "database.sqlite"
+            print(f"   n8n db: {db} exists={db.exists()}")
+            if db.exists():
+                con = sqlite3.connect(str(db))
+                try:
+                    rows = con.execute(
+                        "select id, workflowId, status, startedAt, stoppedAt "
+                        "from execution_entity order by id desc limit 3").fetchall()
+                    print(f"   executions: {rows}")
+                    if rows:
+                        data = con.execute(
+                            "select data from execution_data where executionId = ? "
+                            "order by executionId desc limit 1", (rows[0][0],)).fetchone()
+                        text = (data[0] if data else "") or ""
+                        marker = text.find("error")
+                        print(f"   execution data: {text[max(0, marker-200):marker+1200]}")
+                finally:
+                    con.close()
             return 1
         deals = conn.execute("select count(*) as n from crm_deals").fetchone()["n"]
         steps = conn.execute("select step_name, status from workflow_steps order by ordinal").fetchall()
