@@ -100,7 +100,8 @@ def main() -> int:
                        N8N_RUNNERS_ENABLED="true", DB_SQLITE_POOL_SIZE="2")
         out = subprocess.run([str(N8N_BIN), "import:workflow", f"--input={WORKFLOW}"],
                              env=n8n_env, cwd=ROOT, capture_output=True, text=True, timeout=180)
-        print(f"   n8n import:workflow: {out.returncode} {out.stdout.strip()[:300]}")
+        print(f"   n8n import:workflow: {out.returncode} {out.stdout.strip()[:300]} "
+              f"{(out.stderr or '').strip()[:400]}")
 
         listed = subprocess.run([str(N8N_BIN), "list:workflow"], env=n8n_env, cwd=ROOT,
                                 capture_output=True, text=True, timeout=120)

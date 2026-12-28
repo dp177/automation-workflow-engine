@@ -22,29 +22,6 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "1",
-              "name": "token",
-              "value": "test-token",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "a1000000-0000-4000-8000-000000000002",
-      "name": "Service token",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        440,
-        300
-      ]
-    },
-    {
-      "parameters": {
         "method": "POST",
         "url": "http://127.0.0.1:8000/webhooks/whatsapp",
         "sendBody": true,
@@ -149,17 +126,6 @@
       "main": [
         [
           {
-            "node": "Service token",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Sign payload": {
-      "main": [
-        [
-          {
             "node": "Engine ingest",
             "type": "main",
             "index": 0
@@ -190,17 +156,6 @@
         [
           {
             "node": "Duplicate, ignored",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Service token": {
-      "main": [
-        [
-          {
-            "node": "Engine ingest",
             "type": "main",
             "index": 0
           }
