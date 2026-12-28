@@ -58,8 +58,10 @@ async def whatsapp_webhook(request: Request):
         try:
             result = service.ingest(
                 conn, "whatsapp", payload, raw,
-                request.headers.get("x-hub-signature-256"), secret())
-        except service.InvalidSignature:
+                request.headers.get("x-hub-signature-256"), secret(),
+                token=request.headers.get("x-automation-token"),
+                service_token=os.environ.get("AUTOMATION_TOKEN"))
+        except (service.InvalidSignature, service.InvalidToken):
             raise HTTPException(401, "bad signature")
     return {"accepted": result.accepted, "duplicates": result.duplicates,
             "run_ids": result.run_ids}

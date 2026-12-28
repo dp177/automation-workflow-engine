@@ -112,3 +112,15 @@ def test_reconcile_endpoint_resolves_a_timed_out_step(client, conn, dsn):
     assert r.status_code == 200 and r.json()["landed"] is True
     assert client.get(f"/runs/{run_id}").json()["run"]["status"] == "SUCCEEDED"
     assert conn.execute("select count(*) as n from crm_deals").fetchone()["n"] == 1
+
+
+def test_a_service_token_authenticates_an_internal_caller(client, conn, monkeypatch):
+    monkeypatch.setenv("AUTOMATION_TOKEN", "test-token")
+    raw = json.dumps(body(msg_id="wamid.token", sender="91666")).encode()
+    r = client.post("/webhooks/whatsapp", content=raw,
+                    headers={"x-automation-token": "test-token",
+                             "content-type": "application/json"})
+    assert r.status_code == 200 and r.json()["accepted"] == 1
+    bad = client.post("/webhooks/whatsapp", content=raw,
+                      headers={"x-automation-token": "wrong", "content-type": "application/json"})
+    assert bad.status_code == 401

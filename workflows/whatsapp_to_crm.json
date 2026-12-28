@@ -22,12 +22,22 @@
     },
     {
       "parameters": {
-        "jsCode": "// n8n's task-runner sandbox disallows require('crypto'), so the digest is computed\n// with WebCrypto, which the sandbox does expose. A real deployment keeps the secret\n// in an n8n credential rather than in this node.\nconst secret = 'test-secret';\nconst enc = new TextEncoder();\nconst key = await crypto.subtle.importKey('raw', enc.encode(secret),\n  { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);\nconst out = [];\nfor (const item of $input.all()) {\n  const raw = typeof item.json.body === 'string'\n    ? item.json.body\n    : JSON.stringify(item.json.body ?? item.json);\n  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(raw));\n  const hex = [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');\n  out.push({ json: { raw, signature: 'sha256=' + hex } });\n}\nreturn out;"
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "token",
+              "value": "test-token",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
       },
       "id": "a1000000-0000-4000-8000-000000000002",
-      "name": "Sign payload",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "name": "Service token",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         440,
         300
@@ -39,13 +49,13 @@
         "url": "http://127.0.0.1:8000/webhooks/whatsapp",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ $json.raw }}",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "x-hub-signature-256",
-              "value": "={{ $json.signature }}"
+              "name": "x-automation-token",
+              "value": "test-token"
             },
             {
               "name": "content-type",
@@ -139,7 +149,7 @@
       "main": [
         [
           {
-            "node": "Sign payload",
+            "node": "Service token",
             "type": "main",
             "index": 0
           }
@@ -180,6 +190,17 @@
         [
           {
             "node": "Duplicate, ignored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Service token": {
+      "main": [
+        [
+          {
+            "node": "Engine ingest",
             "type": "main",
             "index": 0
           }

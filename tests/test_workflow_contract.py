@@ -31,13 +31,19 @@ def test_the_webhook_node_path_matches_the_entry_point(workflow):
     assert webhook["parameters"]["responseMode"] == "onReceived"
 
 
-def test_the_ingest_node_targets_the_engines_webhook_with_a_signature(workflow):
+def test_the_ingest_node_targets_the_engines_webhook_with_a_service_token(workflow):
     ingest = node(workflow, "Engine ingest")
     assert ingest["parameters"]["url"].endswith("/webhooks/whatsapp")
     headers = {h["name"]: h["value"] for h in
                ingest["parameters"]["headerParameters"]["parameters"]}
-    assert "x-hub-signature-256" in headers
+    assert "x-automation-token" in headers
     assert ingest["parameters"]["options"]["retry"]["retry"]["maxTries"] >= 2
+
+
+def test_the_workflow_has_no_code_node(workflow):
+    # n8n's task-runner sandbox disallows require() and does not expose crypto, so a
+    # Code node cannot compute the HMAC; the internal hop uses a service token instead.
+    assert all(n["type"] != "n8n-nodes-base.code" for n in workflow["nodes"])
 
 
 def test_the_drain_node_targets_the_step_runner(workflow):
@@ -49,8 +55,8 @@ def test_the_if_node_branches_on_the_accepted_field(workflow):
     assert condition["leftValue"] == "={{ $json.accepted }}"
 
 
-def test_the_code_node_signature_matches_what_the_engine_verifies(conn, dsn):
-    """Run the same HMAC the Code node computes against the real endpoint."""
+def test_the_provider_signature_path_still_works(conn, dsn):
+    """The HMAC path is still the provider path; the token is only for the internal hop."""
     from fastapi.testclient import TestClient
 
     from engine.service import sign

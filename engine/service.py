@@ -73,9 +73,27 @@ class IngestResult:
     run_ids: list[str]
 
 
-def ingest(conn, provider: str, payload: dict, raw_body: bytes,
-           signature: str | None, secret: str) -> IngestResult:
+class InvalidToken(Exception):
+    pass
+
+
+def verify_caller(secret: str, raw_body: bytes, signature: str | None,
+                  token: str | None, service_token: str | None) -> None:
+    """Two callers, two proofs.
+
+    A provider calls this endpoint directly and signs the body (HMAC). An internal
+    orchestrator (n8n) calls it from inside the deployment and presents a service
+    token. Both are refused when the proof is missing or wrong.
+    """
+    if service_token and token and hmac.compare_digest(token, service_token):
+        return
     verify_signature(secret, raw_body, signature)
+
+
+def ingest(conn, provider: str, payload: dict, raw_body: bytes,
+           signature: str | None, secret: str, token: str | None = None,
+           service_token: str | None = None) -> IngestResult:
+    verify_caller(secret, raw_body, signature, token, service_token)
     events = normalize_whatsapp(payload)
     run_ids, duplicates = [], 0
     with conn.transaction():
