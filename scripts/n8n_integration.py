@@ -23,7 +23,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-N8N_BIN = pathlib.Path("/workspace/n8n-env/node_modules/.bin/n8n")
+N8N_BIN = pathlib.Path(os.environ.get("N8N_BIN", "/workspace/n8n-env/node_modules/.bin/n8n"))
 ENGINE_PORT = 8000
 N8N_PORT = 5678
 WORKFLOW = ROOT / "workflows" / "whatsapp_to_crm.json"
