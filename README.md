@@ -75,11 +75,12 @@ actually landed; `landed=False` puts the step back in the queue.
 
 ## Not built yet
 
-- **n8n is written but not yet proven here** (decision D6). `workflows/whatsapp_to_crm.json`
-  is the workflow (webhook -> HMAC sign -> signed ingest with retries -> IF accepted ->
-  drain, with a duplicate branch) and `scripts/n8n_integration.py` starts the engine and a
-  local n8n, posts to n8n's webhook rather than the engine's, and asserts the run reaches
-  SUCCEEDED with one deal. The local n8n install did not finish in the sandbox session, so
-  that script has not produced a green run yet. It is not claimed as working until it does.
+- **n8n is proven, in a hosted notebook, not on this machine.** `workflows/whatsapp_to_crm.json`
+  receives the webhook, calls the engine's authenticated ingest with retries, and branches on
+  the result. `scripts/n8n_integration.py` was run in a private Kaggle notebook on the owner's
+  account with PostgreSQL, the engine and n8n 2.50.20 on Node 24: n8n answered the webhook with
+  200, the engine recorded the run, all three steps succeeded and exactly one deal was created.
+  The transcript is `docs/n8n-run-output.txt`. A local install is not possible in the build
+  sandbox (npm needs more than one shell call allows), so the proof lives in the notebook.
 - **No rate limiting and no outbound sending.** The CRM is a local Postgres adapter
   standing in for HubSpot-style webhooks, so nothing leaves the machine.

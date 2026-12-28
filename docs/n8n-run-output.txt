@@ -1,0 +1,52 @@
+# n8n wiring: the run that proves it
+
+Private Kaggle notebook on the owner's account (djp177), internet on, nothing published:
+https://www.kaggle.com/code/djp177/notebookfa5b788388
+
+Environment inside the notebook VM: PostgreSQL 16 (apt), the engine's API on :8000,
+Node 24 installed under /opt/node24 (the image ships Node 22), n8n 2.50.20 installed from
+npm, workflow imported and published with publish:workflow.
+
+The cell posts a WhatsApp-shaped payload to **n8n's** webhook, not the engine's. The
+output below is the integration script's own text.
+
+```
+using WORKFLOW_DSN=postgresql://postgres:pg@127.0.0.1:5432/postgres
+1. starting the engine
+  engine:8000 is up
+2. preparing n8n
+   n8n import:workflow: 0 No encryption key found - Auto-generating and saving to: /tmp/n8n-data-irwg2fj4/.n8n/config
+Migrations in progress, please do NOT stop the process.
+Starting migration InitialMigration1588102412422
+Finished migration InitialMigration1588102412422
+Starting migration WebhookModel1592445003908
+Finished  
+   n8n list:workflow: vSUW8cdCScIICMTN|WhatsApp to CRM (durable engine)
+   n8n publish:workflow vSUW8cdCScIICMTN: 0 [license SDK] Skipping renewal on init: renewOnInit is disabled in config
+[license SDK] Skipping renewal on init: license cert is not initialized
+Publishing workflow with ID: vSUW8cdCScIICMTN (current
+3. starting n8n
+  n8n:5678 is up
+   n8n owner setup: 404 <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot POST /rest/owner/setup</pre>
+</body>
+</html>
+
+   re-publish vSUW8cdCScIICMTN: 0
+4. posting to n8n's webhook (not to the engine)
+   n8n responded 200: {"message":"Workflow was started"}
+5. waiting for the engine to finish the run
+   run bfe6e9f1-6f0f-418a-8d53-2266016ba566 -> SUCCEEDED
+   steps: [('classify', 'SUCCEEDED'), ('crm_contact', 'SUCCEEDED'), ('crm_deal', 'SUCCEEDED')]
+   deals: 1
+PASS: n8n -> signed ingest -> durable steps -> one deal
+
+STDERR: 
+exit 0
+```
