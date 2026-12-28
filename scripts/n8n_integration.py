@@ -98,12 +98,30 @@ def main() -> int:
                        N8N_DIAGNOSTICS_ENABLED="false", N8N_PERSONALIZATION_ENABLED="false",
                        N8N_VERSION_NOTIFICATIONS_ENABLED="false",
                        N8N_RUNNERS_ENABLED="true", DB_SQLITE_POOL_SIZE="2")
-        for args in (["import:workflow", f"--input={WORKFLOW}"],
-                     ["update:workflow", "--all", "--active=true"],
-                     ["list:workflow"]):
-            out = subprocess.run([str(N8N_BIN), *args], env=n8n_env, cwd=ROOT,
-                                 capture_output=True, text=True, timeout=180)
-            print(f"   n8n {args[0]}: {out.returncode} {out.stdout.strip()[:600]}")
+        out = subprocess.run([str(N8N_BIN), "import:workflow", f"--input={WORKFLOW}"],
+                             env=n8n_env, cwd=ROOT, capture_output=True, text=True, timeout=180)
+        print(f"   n8n import:workflow: {out.returncode} {out.stdout.strip()[:300]}")
+
+        listed = subprocess.run([str(N8N_BIN), "list:workflow"], env=n8n_env, cwd=ROOT,
+                                capture_output=True, text=True, timeout=120)
+        print(f"   n8n list:workflow: {listed.stdout.strip()[:600]}")
+        ids = [line.split("|")[0].strip() for line in listed.stdout.splitlines() if "|" in line]
+
+        # n8n >= 1.1x replaced "update:workflow --active=true" with publish:workflow.
+        published = False
+        for wid in ids:
+            pub = subprocess.run([str(N8N_BIN), "publish:workflow", f"--id={wid}"],
+                                 env=n8n_env, cwd=ROOT, capture_output=True, text=True,
+                                 timeout=180)
+            print(f"   n8n publish:workflow {wid}: {pub.returncode} "
+                  f"{(pub.stdout or pub.stderr).strip()[:200]}")
+            published = published or pub.returncode == 0
+        if not published and ids:
+            legacy = subprocess.run([str(N8N_BIN), "update:workflow", "--all", "--active=true"],
+                                    env=n8n_env, cwd=ROOT, capture_output=True, text=True,
+                                    timeout=180)
+            print(f"   n8n update:workflow (legacy): {legacy.returncode} "
+                  f"{legacy.stdout.strip()[:200]}")
 
         print("3. starting n8n")
         log_path = pathlib.Path(tempfile.mkdtemp(prefix="n8n-log-")) / "n8n.log"
