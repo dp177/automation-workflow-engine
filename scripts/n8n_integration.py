@@ -136,6 +136,23 @@ def main() -> int:
             print("\n".join(log_path.read_text().splitlines()[-40:]))
             raise
 
+        # A fresh n8n instance runs in first-run setup mode, where active workflows do
+        # not register their webhook routes. Complete the local owner setup (this
+        # account exists only inside this machine) and publish again.
+        try:
+            code, body = post_json(f"http://127.0.0.1:{N8N_PORT}/rest/owner/setup", {
+                "email": "local@example.invalid", "firstName": "Local",
+                "lastName": "Owner", "password": "LocalOnly1234"})
+            print(f"   n8n owner setup: {code} {body[:160]}")
+        except Exception as exc:  # already set up, or endpoint absent
+            print(f"   n8n owner setup skipped: {exc}")
+        for wid in ids:
+            pub = subprocess.run([str(N8N_BIN), "publish:workflow", f"--id={wid}"],
+                                 env=n8n_env, cwd=ROOT, capture_output=True, text=True,
+                                 timeout=180)
+            print(f"   re-publish {wid}: {pub.returncode}")
+        time.sleep(3)
+
         print("4. posting to n8n's webhook (not to the engine)")
         status, body = post_json(f"http://127.0.0.1:{N8N_PORT}/webhook/whatsapp",
                                  whatsapp_payload())
