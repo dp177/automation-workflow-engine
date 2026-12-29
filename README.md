@@ -6,7 +6,9 @@
 > exact requests and responses recorded against this deployment.
 > The live instance takes its `AUTOMATION_TOKEN` and `WHATSAPP_APP_SECRET` from Render's
 > environment table. Neither value is in this repository, and rotating them is a change in
-> the dashboard, not a commit.
+> the dashboard, not a commit. The deployed demo's automation token is a placeholder value
+> rather than a secret: a real deployment would hold it as an environment secret, rotate it
+> on a schedule, and never let it be guessable from a landing page.
 
 
 The automation half of a customer conversation: an inbound WhatsApp message becomes a

@@ -11,6 +11,7 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from . import service
@@ -43,6 +44,58 @@ def secret() -> str:
 class ReconcileRequest(BaseModel):
     landed: bool
     output: dict | None = None
+
+
+HOME = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp to CRM workflow engine</title>
+<style>
+  body { font: 16px/1.55 -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #fbfbfa; color: #1d1d1b; }
+  main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1 { font-size: 1.9rem; margin: 0 0 .35rem; letter-spacing: -0.01em; }
+  .sub { color: #6b6b66; margin: 0 0 2rem; font-size: .95rem; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: #6b6b66; margin: 2.4rem 0 .7rem; }
+  p { margin: 0 0 1rem; }
+  .num { border-left: 3px solid #1d1d1b; padding: .2rem 0 .2rem 1rem; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86rem; }
+  pre { background: #f1f0ec; padding: .85rem 1rem; overflow-x: auto; border-radius: 4px; }
+  ul { padding-left: 1.1rem; }
+  li { margin-bottom: .5rem; }
+  a { color: #1d1d1b; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e2e1dc; color: #6b6b66; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>WhatsApp to CRM workflow engine</h1>
+<p class="sub">A provider webhook becomes a durable run of three steps, with deduplication, retries and an audit trail.</p>
+<p>A WhatsApp provider webhook is verified, deduplicated and turned into a durable run with three steps: classify the message, create or update the CRM contact, then open a deal. Each step retries with a backoff, and every attempt is written to an audit trail you can read back. A redelivery of the same provider event is absorbed by its dedup key instead of starting a second run.</p>
+<h2>What the numbers say</h2>
+<p class="num">One signed webhook produced one run with <strong>three succeeded steps</strong>, one contact and one deal. The same event redelivered returned <code>{"accepted":0,"duplicates":1}</code>. Both are recorded in <code>docs/live-deploy.txt</code>.</p>
+<h2>What you can try here</h2>
+<p>This deployed instance is a demo. Its automation token is a placeholder value, not a secret; a real deployment would keep it in an environment secret and rotate it.</p>
+<ul>
+  <li><code>GET /health</code> reports readiness, including a query against the database.</li>
+  <li><code>POST /webhooks/whatsapp</code> is not open to strangers: it requires an HMAC signature over the exact body, and an unsigned call is refused with <code>401 bad signature</code>.</li>
+  <li>The signed path is proven by the test suite and by the recorded n8n run in <code>docs/n8n-run-output.txt</code>, rather than by inviting anyone to forge an event.</li>
+  <li><code>GET /runs/{run_id}</code> and <code>GET /audit/{run_id}</code> read a run and its audit trail, given an id from a run you created.</li>
+</ul>
+<h2>Source</h2>
+<p><a href="https://github.com/dp177/automation-workflow-engine">github.com/dp177/automation-workflow-engine</a></p>
+<footer>This instance runs on Render's free tier, so it sleeps when idle and the first request can take about 50 seconds. The free Postgres behind it expires on 28 January 2027, after which this demo stops working.</footer>
+</main>
+</body>
+</html>
+"""
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    """A human landing page: what this is, what it measured, what to try."""
+    return HOME
 
 
 @app.get("/health")

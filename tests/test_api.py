@@ -129,3 +129,11 @@ def test_a_service_token_authenticates_an_internal_caller(client, conn, monkeypa
 def test_health_reports_the_database(client):
     r = client.get("/health")
     assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+
+def test_root_serves_a_landing_page(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "WhatsApp to CRM workflow engine" in r.text
+    assert "placeholder value, not a secret" in r.text
