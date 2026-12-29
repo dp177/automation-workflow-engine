@@ -5,6 +5,7 @@ services:
     name: whatsapp-crm-engine
     runtime: docker
     plan: free
+    region: virginia
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
