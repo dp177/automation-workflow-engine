@@ -1,0 +1,33 @@
+Live deployment check, 29 December 2026
+========================================
+URL: https://whatsapp-crm-engine.onrender.com
+Plan: Render Free (docker), database: the shared Render Postgres Free instance, own
+schema "engine". Free instances sleep when idle.
+
+What the deployed instance answered:
+
+$ curl https://whatsapp-crm-engine.onrender.com/health
+{"status":"ok"}
+
+  /health opens the connection and runs "select 1", so the schema and the database
+  wiring are live.
+
+$ curl -X POST https://whatsapp-crm-engine.onrender.com/webhooks/whatsapp \
+    -H 'Content-Type: application/json' \
+    -d '{"entry":[{"changes":[{"value":{"messages":[{"from":"919999000001",
+         "id":"wamid.live1","text":{"body":"I want pricing for 50 seats"}}]}}]}]}'
+HTTP 401
+{"detail":"bad signature"}
+
+  An unsigned provider call is refused, which is the behaviour the tests describe and
+  the one a real WhatsApp webhook depends on.
+
+Not yet run against this deployment: a correctly signed webhook. It needs the
+AUTOMATION_TOKEN value that was generated when the service was created, which lives
+only in Render's masked environment table. Until that is rotated to a known value and
+the signed call is recorded here, treat the signed path as proven by the test suite and
+by the Kaggle n8n run (docs/n8n-run-output.txt), not by this deployment.
+
+The first deployment answered /health and then failed on the first real webhook because
+nothing applied engine/schema.sql outside the tests. The app now applies it on startup
+in a lifespan hook, inside the engine schema.
