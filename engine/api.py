@@ -8,16 +8,27 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from . import service
 from .adapters import Crm, KeywordClassifier
-from .db import connect
+from .db import apply_schema, connect
 from .ratelimit import take
 
-app = FastAPI(title="WhatsApp to CRM workflow engine")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # The service owns its schema (see db.SCHEMA); create it on boot so a fresh
+    # database needs no manual step. Every statement is "if not exists".
+    with connect() as conn:
+        apply_schema(conn)
+    yield
+
+
+app = FastAPI(title="WhatsApp to CRM workflow engine", lifespan=lifespan)
 
 SENDER_CAPACITY = 30.0        # messages a single sender may burst
 SENDER_REFILL_PER_SECOND = 0.5  # then one every two seconds
