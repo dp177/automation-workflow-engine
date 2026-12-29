@@ -9,9 +9,18 @@ from psycopg.rows import dict_row
 SCHEMA_PATH = pathlib.Path(__file__).with_name("schema.sql")
 
 
+# The free tier gives one Postgres instance for all three demos, so each service
+# owns a named schema instead of sharing "public". Every connection pins
+# search_path to its own schema, so no table is ever created or read across them.
+SCHEMA = "engine"
+
+
 def connect(conninfo: str | None = None) -> psycopg.Connection:
-    return psycopg.connect(conninfo or os.environ["WORKFLOW_DSN"],
+    conn = psycopg.connect(conninfo or os.environ["WORKFLOW_DSN"],
                            row_factory=dict_row, autocommit=True)
+    conn.execute(f"create schema if not exists {SCHEMA}")
+    conn.execute(f"set search_path to {SCHEMA}")
+    return conn
 
 
 def apply_schema(conn: psycopg.Connection) -> None:
