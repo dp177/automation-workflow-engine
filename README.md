@@ -1,5 +1,11 @@
 # WhatsApp-to-CRM workflow engine
 
+> **Live demo:** https://whatsapp-crm-engine.onrender.com  
+> Free tier, so it sleeps when idle and the first request can take ~50 seconds.
+> The free Postgres behind it expires on 28 January 2027; docs/live-deploy.txt has the
+> exact requests and responses recorded against this deployment.
+
+
 The automation half of a customer conversation: an inbound WhatsApp message becomes a
 classified intent, a CRM contact and one deal, with retries that cannot duplicate the
 deal and an audit log that can be replayed.
